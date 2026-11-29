@@ -5,7 +5,14 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { AD_SIZES, type SlotDef } from '@/lib/newspaper-templates';
-import { CONTENT_W_PX, CONTENT_H_PX, MIN_COLUMNS, MAX_COLUMNS } from '@/lib/newspaper/layout-engine';
+import {
+  CONTENT_W_PX,
+  CONTENT_H_PX,
+  MIN_COLUMNS,
+  MAX_COLUMNS,
+  AD_HEIGHT_FRAC,
+  type AdSizeValue,
+} from '@/lib/newspaper/layout-engine';
 import type { EditorStoryRow } from '@/lib/queries/editor-stories';
 import type { Ad } from '@/lib/queries/ads';
 import { AdCopyPicker } from '../ad-copy-picker';
@@ -18,6 +25,10 @@ import { savePage, requestAdUploadUrl, setColophonRail, setPageFit, fetchStoryDe
 
 const ADS_BUCKET = 'newspaper-ads';
 const PREVIEW_SCALE = 0.42;
+
+function isAdSize(v: unknown): v is AdSizeValue {
+  return v === 'full' || v === 'half' || v === 'third' || v === 'quarter';
+}
 
 type EditorItem = {
   localId: string;
@@ -122,6 +133,9 @@ export function PageEditor({
   // construction, so overflow shows up as TRIMMED TEXT (the pour ran out of
   // room), not extra height. ProofBands reports it.
   const [textOverflow, setTextOverflow] = useState(false);
+  // A quarter ad that found no story band to anchor to draws full-width
+  // instead of in the bottom corner — easy to mistake for a half-page ad.
+  const [adUnanchored, setAdUnanchored] = useState(false);
 
   // Tighten spacing first (to a floor), then shrink photos, until the page fits.
   async function adjustToFit() {
@@ -164,7 +178,25 @@ export function PageEditor({
         // hidden - drop that layout so the default photo placement applies.
         const addsPhoto =
           Boolean(partial.hero_photo_url) && !it.data.hero_photo_url && it.layout?.photo === null;
-        return { ...it, data: { ...it.data, ...partial }, ...(addsPhoto ? { layout: undefined } : {}) };
+        // The Ad Size dropdown writes data.ad_size, but normalizeAdLayout
+        // prefers a STORED layout.size over the value passed to it - so any ad
+        // that arrived carrying a layout (every ad dragged in from the board
+        // does, via addAdToPage) would keep rendering at its original size and
+        // the dropdown would look broken. Re-stamp size + height here so the
+        // dropdown actually governs; band_index is left alone because Edit
+        // Page Layout owns the stacking order.
+        const nextAdSize =
+          it.type === 'ad' && isAdSize(partial.ad_size) && it.layout && it.layout.size !== partial.ad_size
+            ? partial.ad_size
+            : null;
+        return {
+          ...it,
+          data: { ...it.data, ...partial },
+          ...(addsPhoto ? { layout: undefined } : {}),
+          ...(nextAdSize
+            ? { layout: { ...it.layout, size: nextAdSize, height: AD_HEIGHT_FRAC[nextAdSize] } }
+            : {}),
+        };
       })
     );
   }
@@ -409,6 +441,7 @@ export function PageEditor({
                 spaceScale={spaceScale}
                 columns={columns}
                 onTextOverflow={setTextOverflow}
+                onAdUnanchored={setAdUnanchored}
                 emptyText="Add a story or ad to see the preview."
               />
             </div>
@@ -427,6 +460,15 @@ export function PageEditor({
             )}
             shrink photos, tighten spacing, reduce columns, or trim the text (the Adjust-to-fit and
             sliders above apply to the whole page).
+          </div>
+        ) : null}
+
+        {adUnanchored ? (
+          <div className="mt-2 text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded px-3 py-2">
+            ⚠ This quarter-page ad has no story to wrap around, so it is drawing full-width
+            across the page instead of in the bottom {pageNumber % 2 === 0 ? 'left' : 'right'}{' '}
+            corner - which looks like a half-page ad. Add a story to this page (or move the ad to
+            a page that has one) and it will snap into the corner.
           </div>
         ) : null}
 

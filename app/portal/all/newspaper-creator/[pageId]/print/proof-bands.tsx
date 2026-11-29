@@ -60,6 +60,7 @@ export function ProofBands({
   columns,
   pageOrdinal,
   onTextOverflow,
+  onAdUnanchored,
   edit,
 }: {
   items: ProofItem[];
@@ -78,6 +79,11 @@ export function ProofBands({
    *  band (the pour trims the remainder at the page edge — invisible unless
    *  surfaced). Never rendered; the print output is unchanged. */
   onTextOverflow?: (overflowing: boolean) => void;
+  /** Editor affordance: reports a QUARTER ad that found no story band to wrap
+   *  around, so it is rendering as an ordinary full-width band instead of the
+   *  bottom-corner ad the editor asked for. Never rendered; print is
+   *  unchanged. */
+  onAdUnanchored?: (unanchored: boolean) => void;
   /** Edit Page Layout only (see ProofEditHooks). */
   edit?: ProofEditHooks;
 }) {
@@ -122,6 +128,23 @@ export function ProofBands({
     () => mergeQuarterAds(mergeThirdAds(rawInputs), exteriorSide),
     [rawInputs, exteriorSide]
   );
+
+  // A quarter ad is only a bottom-corner ad once mergeQuarterAds folds it into
+  // a story band; folding REMOVES it from the stack. So any quarter still
+  // standing here found no story to wrap (an ad-only page, or the ad added
+  // before the copy was) and computeAd will draw it at the fixed quarter
+  // HEIGHT but the FULL content WIDTH - which reads as a half page, not a
+  // corner ad. Report it so the editor can say why. This also catches a second
+  // quarter on a page, since only the first one folds.
+  const lastUnanchored = useRef<boolean | null>(null);
+  useEffect(() => {
+    if (!onAdUnanchored) return;
+    const unanchored = merged.some((it) => it.type === 'ad' && it.ad?.size === 'quarter');
+    if (lastUnanchored.current !== unanchored) {
+      lastUnanchored.current = unanchored;
+      onAdUnanchored(unanchored);
+    }
+  }, [merged, onAdUnanchored]);
 
   // Bottom pinning: the corner-ad band must END at the page bottom (the ad
   // rides the band's bottom edge), and a trailing third-ad strip must LAND on

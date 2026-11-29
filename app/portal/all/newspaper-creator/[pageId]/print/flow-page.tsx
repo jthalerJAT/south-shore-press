@@ -30,6 +30,7 @@ export function FlowPage({
   spaceScale,
   columns,
   onTextOverflow,
+  onAdUnanchored,
   emptyText,
   edit,
   frameRef,
@@ -45,6 +46,7 @@ export function FlowPage({
   spaceScale?: number;
   columns?: number;
   onTextOverflow?: (overflowing: boolean) => void;
+  onAdUnanchored?: (unanchored: boolean) => void;
   /** Shown when the page has no items; omit to render nothing. */
   emptyText?: string;
   edit?: ProofEditHooks;
@@ -61,6 +63,7 @@ export function FlowPage({
       columns={columns}
       pageOrdinal={pageNumber}
       onTextOverflow={onTextOverflow}
+      onAdUnanchored={onAdUnanchored}
       edit={edit}
     />
   );

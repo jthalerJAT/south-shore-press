@@ -165,10 +165,10 @@ export function ColophonRail({ width = 215 }: { width?: number }) {
         <p style={{ fontWeight: 700, marginTop: 3 }}>Photographers &amp; Reporters</p>
         <p>
           Howard Roark, Tom Barton, Nancy Burner, Rich Acritelli, Tara D&apos;Amato, Donna Rolando,
-          Karl Grossman, Kathryn Nocerino, Charles Clampet, Neil W. McCabe, C.R. Mercer
+          Karl Grossman, Kathryn Nocerino, Charles Clampet, C.R. Mercer
         </p>
         <p style={{ fontWeight: 700, marginTop: 3 }}>Sales Manager</p>
-        <p>Fred Towle</p>
+        <p>Neil W. McCabe</p>
         <p style={{ fontStyle: 'italic', marginTop: 4 }}>First Copy Free. Each Additional Copy is 75¢</p>
         <p style={{ fontWeight: 700, fontStyle: 'italic', marginTop: 3 }}>
           ${PLAN_DISPLAY.print_monthly.amount}.00 Monthly Subscription

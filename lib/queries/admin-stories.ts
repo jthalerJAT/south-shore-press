@@ -40,6 +40,7 @@ export type AdminStory = AdminStoryRow & {
   extra_photo_urls: string[];
   photo_caption: string | null;
   photo_credit: string | null;
+  sponsored: boolean | null;
   /** Saved AI conversation (migration 046); [] when none or pre-046. */
   ai_thread: AiTurn[];
 };
@@ -53,7 +54,7 @@ export function isMissingTable(error: { code?: string; message?: string } | null
 
 const ROW_COLS =
   'id, headline, subline, byline, categories, hero_photo_url, source, status, pushed_story_id, pushed_at, created_at, updated_at';
-const FULL_COLS = `${ROW_COLS}, body, extra_photo_urls, photo_caption, photo_credit`;
+const FULL_COLS = `${ROW_COLS}, body, extra_photo_urls, photo_caption, photo_credit, sponsored`;
 
 /** Reverse-chron list: every admin draft, plus recently pushed rows (kept
  *  30 days so the master admin can see what went to the Story Editor). */

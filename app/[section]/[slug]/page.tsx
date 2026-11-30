@@ -240,7 +240,9 @@ export default async function StoryPage({ params }: { params: Params }) {
           buttons sit beside the byline on the right. */}
       <div className="mt-6 pb-5 border-b border-zinc-200 flex flex-wrap items-center justify-between gap-x-3 gap-y-3 text-[13px] text-zinc-500 font-medium">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          {authorName ? <span>By {authorName}</span> : null}
+          {authorName ? (
+            <span>{story.sponsored ? 'Sponsored Story by' : 'By'} {authorName}</span>
+          ) : null}
           {authorName && formattedDate ? <span aria-hidden="true">·</span> : null}
           {formattedDate ? (
             <time dateTime={story.published_at ?? ''}>{formattedDate}</time>

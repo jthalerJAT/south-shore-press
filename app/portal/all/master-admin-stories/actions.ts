@@ -43,6 +43,7 @@ export type AdminStoryInput = {
   photo_caption: string;
   photo_credit: string;
   extra_photo_urls: string[];
+  sponsored: boolean;
 };
 
 type Result = { ok: boolean; error?: string; id?: string; adminId?: string };
@@ -83,6 +84,7 @@ function clean(input: AdminStoryInput) {
     photo_credit: (input.photo_credit ?? '').trim() || null,
     extra_photo_urls: (input.extra_photo_urls ?? []).map((u) => String(u).trim()).filter(Boolean),
     categories,
+    sponsored: Boolean(input.sponsored),
   };
 }
 
@@ -216,6 +218,7 @@ export async function pushToStoryEditor(id: string | null, input: AdminStoryInpu
       photo_credit: payload.photo_credit,
       extra_photo_urls: payload.extra_photo_urls,
       categories: payload.categories,
+      sponsored: payload.sponsored ?? false,
       status: 'draft',
       published_at: null,
       author_id: gate.user.id,

@@ -27,6 +27,7 @@ type StoryDefaults = {
   photo_credit?: string | null;
   extra_photo_urls?: string[] | null;
   categories?: string[] | null;
+  sponsored?: boolean | null;
   status?: 'draft' | 'submitted' | 'published' | 'unpublished';
   published_at?: string | null;
 };
@@ -219,6 +220,33 @@ export function StoryForm({ mode, role, defaults, flash, canEdit }: Props) {
             className="accent-blue-600"
           />
           {PRINT_ONLY_LABEL}
+        </label>
+      </Field>
+
+      {/* Sponsored story - byline renders as "Sponsored Story by ..." on the
+          website and in the Newspaper Creator. */}
+      <Field
+        label="Sponsored story"
+        hint='Paid placement. The byline reads "Sponsored Story by ..." on the website and in print.'
+      >
+        <label
+          className={cn(
+            'inline-flex items-center gap-2 px-3 py-2 border rounded cursor-pointer text-sm',
+            (defaults?.sponsored ?? false)
+              ? 'border-amber-600 bg-amber-50 text-amber-700 font-medium'
+              : 'border-zinc-300 text-zinc-700 hover:bg-zinc-50',
+            disabled && 'opacity-60 cursor-not-allowed'
+          )}
+        >
+          <input
+            type="checkbox"
+            name="sponsored"
+            value="1"
+            defaultChecked={defaults?.sponsored ?? false}
+            disabled={disabled}
+            className="accent-amber-600"
+          />
+          Tag as Sponsored Story
         </label>
       </Field>
 

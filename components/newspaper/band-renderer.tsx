@@ -265,7 +265,9 @@ function StoryHeader({ data, hideByline }: { data: NpStoryData; hideByline?: boo
               </div>
             ) : null}
             {data.byline ? (
-              <div className="text-[10px] uppercase tracking-widest text-blue-100">By {data.byline}</div>
+              <div className="text-[10px] uppercase tracking-widest text-blue-100">
+                {data.sponsored ? 'Sponsored Story by' : 'By'} {data.byline}
+              </div>
             ) : null}
           </div>
         </div>
@@ -283,7 +285,9 @@ function StoryHeader({ data, hideByline }: { data: NpStoryData; hideByline?: boo
         <p className="text-center text-zinc-600 italic" style={{ fontSize: 16 }}>{data.subline}</p>
       ) : null}
       {!data.blue_flag && data.byline && !hideByline ? (
-        <p className="italic font-bold text-zinc-800 mt-1" style={{ fontSize: 14 }}>By {data.byline}</p>
+        <p className="italic font-bold text-zinc-800 mt-1" style={{ fontSize: 14 }}>
+          {data.sponsored ? 'Sponsored Story by' : 'By'} {data.byline}
+        </p>
       ) : null}
     </div>
   );

@@ -241,6 +241,7 @@ export function PageEditor({
                 byline: d.byline,
                 body: d.body,
                 hero_photo_url: d.hero_photo_url,
+                sponsored: d.sponsored,
               },
             }
           : it
@@ -702,6 +703,17 @@ function StoryCard({
             </button>
           </div>
         </div>
+
+        {/* Sponsored story byline */}
+        <label className="flex items-center gap-2 text-sm font-medium text-zinc-700">
+          <input
+            type="checkbox"
+            checked={Boolean(d.sponsored)}
+            onChange={(e) => onPatch(item.localId, { sponsored: e.target.checked })}
+            className="h-4 w-4 accent-amber-600"
+          />
+          Sponsored Story (byline prints &quot;Sponsored Story by ...&quot;)
+        </label>
 
         {/* Blue flag byline */}
         <label className="flex items-center gap-2 text-sm font-medium text-zinc-700">

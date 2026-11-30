@@ -97,6 +97,7 @@ export type EditorStoryDetail = EditorStoryRow & {
   extra_photo_urls: string[] | null;
   photo_caption: string | null;
   photo_credit: string | null;
+  sponsored: boolean | null;
 };
 
 /** Single story by full UUID, for the edit form. */
@@ -106,7 +107,7 @@ export async function getStoryForEdit(
   const supabase = createClient();
   const { data, error } = await supabase
     .from('stories')
-    .select(`${ROW_COLUMNS}, body, extra_photo_urls, photo_caption, photo_credit`)
+    .select(`${ROW_COLUMNS}, body, extra_photo_urls, photo_caption, photo_credit, sponsored`)
     .eq('id', id)
     .maybeSingle();
   if (error) {

@@ -95,7 +95,8 @@ export function ProofBands({
         // with the other columns + the photo. Fold "By …" into the flowed body
         // so the engine measures + places it there (BandRenderer styles it).
         const byline = it.type === 'story' ? (it.data.byline ?? '').trim() : '';
-        const body = byline ? `By ${byline}\n\n${it.data.body ?? ''}` : it.data.body ?? '';
+        const bylinePrefix = it.type === 'story' && it.data.sponsored ? 'Sponsored Story by' : 'By';
+        const body = byline ? `${bylinePrefix} ${byline}\n\n${it.data.body ?? ''}` : it.data.body ?? '';
         let story =
           it.type === 'story'
             ? normalizeStoryLayout(it.layout, i, Boolean(it.data.hero_photo_url))

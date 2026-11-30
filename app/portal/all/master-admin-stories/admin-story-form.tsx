@@ -42,6 +42,7 @@ export function AdminStoryForm({
   const [subline, setSubline] = useState(story?.subline ?? '');
   const [byline, setByline] = useState(story?.byline ?? defaultByline);
   const [categories, setCategories] = useState<string[]>(story?.categories ?? []);
+  const [sponsored, setSponsored] = useState<boolean>(story?.sponsored ?? false);
   const [heroUrl, setHeroUrl] = useState(story?.hero_photo_url ?? '');
   const [caption, setCaption] = useState(story?.photo_caption ?? '');
   const [credit, setCredit] = useState(story?.photo_credit ?? '');
@@ -74,6 +75,7 @@ export function AdminStoryForm({
       photo_caption: caption,
       photo_credit: credit,
       extra_photo_urls: extra,
+      sponsored,
     };
   }
 
@@ -258,6 +260,19 @@ export function AdminStoryForm({
         >
           <input type="checkbox" checked={categories.includes(PRINT_ONLY_SLUG)} onChange={() => toggleCategory(PRINT_ONLY_SLUG)} disabled={disabled} className="accent-blue-600" />
           {PRINT_ONLY_LABEL}
+        </label>
+      </Field>
+
+      <Field label="Sponsored story" hint='Paid placement. The byline reads "Sponsored Story by ..." on the website and in print.'>
+        <label
+          className={cn(
+            'inline-flex items-center gap-2 px-3 py-2 border rounded cursor-pointer text-sm',
+            sponsored ? 'border-amber-600 bg-amber-50 text-amber-700 font-medium' : 'border-zinc-300 text-zinc-700 hover:bg-zinc-50',
+            disabled && 'opacity-60 cursor-not-allowed'
+          )}
+        >
+          <input type="checkbox" checked={sponsored} onChange={(e) => setSponsored(e.target.checked)} disabled={disabled} className="accent-amber-600" />
+          Tag as Sponsored Story
         </label>
       </Field>
 

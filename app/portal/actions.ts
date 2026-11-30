@@ -89,6 +89,7 @@ function parseStoryFormData(formData: FormData) {
     // trip Postgres NOT NULL constraints on these columns.
     extra_photo_urls,
     categories,
+    sponsored: formData.get('sponsored') === '1',
   };
 }
 

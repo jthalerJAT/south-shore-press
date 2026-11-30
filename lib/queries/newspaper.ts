@@ -51,6 +51,8 @@ export type NpStoryData = {
   blue_flag?: boolean;
   blue_flag_section?: string;
   author_photo_url?: string;
+  /** Paid placement: byline renders "Sponsored Story by ..." in print. */
+  sponsored?: boolean;
 };
 
 /** Ad payload. */

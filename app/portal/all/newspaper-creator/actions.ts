@@ -234,6 +234,7 @@ export async function addStoryToPage(
       body: story.body ?? '',
       hero_photo_url: story.hero_photo_url ?? '',
       extra_photo_urls: story.extra_photo_urls ?? [],
+      sponsored: Boolean(story.sponsored),
     },
     // Seed a sensible default layout so the story renders in the visual
     // editor before it's touched: 4 columns, photo top-aligned in cols 2–3
@@ -726,6 +727,7 @@ export async function fetchStoryDetail(
   hero_photo_url: string;
   photo_caption: string;
   photo_credit: string;
+  sponsored: boolean;
 } | null> {
   await requireRole([...EDITOR_ROLES], BASE);
   const s = await getStoryForEdit(id);
@@ -737,6 +739,7 @@ export async function fetchStoryDetail(
     hero_photo_url: s.hero_photo_url ?? '',
     photo_caption: s.photo_caption ?? '',
     photo_credit: s.photo_credit ?? '',
+    sponsored: Boolean(s.sponsored),
   };
 }
 

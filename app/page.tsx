@@ -1,3 +1,4 @@
+import { AdSlot } from '@/components/site/ad-slot';
 import { HeroCarousel } from '@/components/story/hero-carousel';
 import { TopStoriesRail } from '@/components/story/top-stories-rail';
 import { SectionRail } from '@/components/story/section-rail';
@@ -131,6 +132,11 @@ export default async function HomePage() {
           showWhenEmpty={rail.slug === 'video-vault'}
         />
       ))}
+
+      {/* Publisher direction 2026-12-01: the homepage carries exactly ONE ad,
+          here at the end of the rails, above the footer. Auto ads is off for
+          the site; do not add further units above this line. */}
+      <AdSlot placement="section" />
     </div>
   );
 }

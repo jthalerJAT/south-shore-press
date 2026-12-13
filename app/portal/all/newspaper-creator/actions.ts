@@ -7,8 +7,7 @@ import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getStoryForEdit } from '@/lib/queries/editor-stories';
 import {
-  DEFAULT_PAGES,
-  ELECTION_DEFAULT_PAGES,
+  lineupRowsFor,
   templateFor,
   isOpenKind,
   isMaster,
@@ -20,6 +19,7 @@ import {
   NEWSPAPER_ADS_BUCKET,
   getActiveVariant,
   pageInVariant,
+  asVariant,
   type IssueVariant,
 } from '@/lib/queries/newspaper';
 import { NEWSPAPER_IMAGES_BUCKET } from '@/lib/newspaper-images';
@@ -47,19 +47,9 @@ function normalizeAdSize(size?: string | null): AdSizeValue {
     : 'quarter';
 }
 
-/** Skeleton rows for a fresh issue of the given variant. */
-function lineupRows(variant: IssueVariant) {
-  const lineup = variant === 'election' ? ELECTION_DEFAULT_PAGES : DEFAULT_PAGES;
-  return lineup.map((p, i) => ({
-    page_order: i + 1,
-    kind: p.kind,
-    title: p.title,
-    section_name: p.section ?? null,
-    template_data: p.colophon ? { show_colophon: true } : {},
-    status: 'tbd',
-    variant,
-  }));
-}
+/** Skeleton rows for a fresh issue of the given format (shared with the
+ *  board's first-visit seed so every path produces the same skeleton). */
+const lineupRows = lineupRowsFor;
 
 /** Ids of the pages belonging to one variant (filtered in JS so the read
  *  works before migration 050; absent variant counts as 'standard'). */
@@ -93,10 +83,10 @@ export async function seedDefaultPages(): Promise<Result> {
   return { ok: true };
 }
 
-/** Rebuild the ACTIVE issue - DESTRUCTIVE for that issue only: deletes its
- *  pages and content and re-seeds its blank skeleton (standard lineup, or the
- *  election lineup when the Election Issue is active). The OTHER issue is
- *  untouched - the two coexist and the board toggle switches between them. */
+/** Rebuild the ACTIVE issue - DESTRUCTIVE for that format only: deletes its
+ *  pages and content and re-seeds its blank skeleton from that format's
+ *  lineup (40-page, 32-page or Election). The OTHER formats are untouched -
+ *  all three coexist and the board's Format picker switches between them. */
 export async function reseedPages(): Promise<Result> {
   await requireRole([...EDITOR_ROLES], BASE);
   const supabase = createClient();
@@ -120,11 +110,14 @@ export async function reseedPages(): Promise<Result> {
   return { ok: true };
 }
 
-/** The board's "Election Issue" toggle: switch which issue is ACTIVE -
- *  NON-destructive. Both issues keep their pages and content; the first time
- *  a variant is activated its blank skeleton is seeded. Everything downstream
- *  (board, editors, View File, Reset Content, Rebuild Pages, press export)
- *  follows the active variant. */
+/** The board's Format picker: switch which issue is ACTIVE - NON-destructive.
+ *  Every format keeps its own pages and content indefinitely; the first time a
+ *  format is activated its blank skeleton is seeded, and after that its
+ *  content is simply parked until it is activated again. Nothing here deletes
+ *  anything - only Reset Content and Rebuild Pages do, and only to whichever
+ *  format is active when they run. Everything downstream (board, editors,
+ *  View File, Reset Content, Rebuild Pages, press export) follows the active
+ *  variant. */
 export async function setActiveVariant(variant: IssueVariant): Promise<Result> {
   await requireRole([...EDITOR_ROLES], BASE);
   const supabase = createClient();
@@ -975,10 +968,7 @@ export async function saveElectionSection(
     .eq('id', firstPageId)
     .maybeSingle();
   if (first) {
-    const variant: IssueVariant =
-      ((first as { variant?: string | null }).variant ?? 'standard') === 'election'
-        ? 'election'
-        : 'standard';
+    const variant: IssueVariant = asVariant((first as { variant?: string | null }).variant);
     const { data: allRows } = await supabase
       .from('np_pages')
       .select('*')
@@ -1106,10 +1096,7 @@ export async function deletePage(pageId: string): Promise<Result> {
     .eq('id', pageId)
     .maybeSingle();
   if (!page) return { ok: false, error: 'Page not found.' };
-  const variant: IssueVariant =
-    ((page as { variant?: string | null }).variant ?? 'standard') === 'election'
-      ? 'election'
-      : 'standard';
+  const variant: IssueVariant = asVariant((page as { variant?: string | null }).variant);
   if (isMaster(page.kind)) {
     // Exception: EXTRA Legal Notices pages (added via the board's + button for
     // heavy weeks) are deletable as long as the standard two remain.
@@ -1191,10 +1178,7 @@ export async function addLegalPageAfter(pageId: string): Promise<Result> {
   if (target.kind !== 'legals') {
     return { ok: false, error: 'Additional pages can only be added after a Legal Notices page.' };
   }
-  const variant: IssueVariant =
-    ((target as { variant?: string | null }).variant ?? 'standard') === 'election'
-      ? 'election'
-      : 'standard';
+  const variant: IssueVariant = asVariant((target as { variant?: string | null }).variant);
 
   // Shift this issue's pages after the target down one slot (descending order
   // so the renumber never collides), then insert the new page in the gap.

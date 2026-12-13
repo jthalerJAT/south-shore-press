@@ -7,7 +7,7 @@ import { getAllStoriesForEditor } from '@/lib/queries/editor-stories';
 import { getAds } from '@/lib/queries/ads';
 import { getLegalsList, legalPublicUrl, formatLegalDate } from '@/lib/queries/legals';
 import { getClassifiedsList, classifiedPublicUrl, formatClassifiedDate } from '@/lib/queries/classifieds';
-import { DEFAULT_PAGES } from '@/lib/newspaper-templates';
+import { lineupRowsFor } from '@/lib/newspaper-templates';
 import { NewspaperBoard, type LegalChip, type ClassifiedChip } from './newspaper-board';
 
 export const metadata: Metadata = {
@@ -23,21 +23,14 @@ export default async function NewspaperCreatorPage() {
     '/portal/all/newspaper-creator'
   );
 
-  // Seed the default pages once (first visit). Scoped to the ACTIVE issue
-  // variant - the board shows one of the two coexisting issues at a time.
+  // Seed the default pages once (first visit). Scoped to the ACTIVE format -
+  // the board shows one of the three coexisting issues at a time, and each
+  // keeps its own pages, so this only ever fills an empty one.
   const issueVariant = await getActiveVariant();
   let pages = await getPages(issueVariant);
-  if (pages.length === 0 && issueVariant === 'standard') {
+  if (pages.length === 0) {
     const supabase = createClient();
-    await supabase.from('np_pages').insert(
-      DEFAULT_PAGES.map((p, i) => ({
-        page_order: i + 1,
-        kind: p.kind,
-        title: p.title,
-        status: 'tbd',
-        variant: 'standard',
-      }))
-    );
+    await supabase.from('np_pages').insert(lineupRowsFor(issueVariant));
     pages = await getPages(issueVariant);
   }
 

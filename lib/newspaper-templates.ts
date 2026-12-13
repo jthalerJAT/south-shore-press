@@ -1,3 +1,5 @@
+import type { IssueVariant } from '@/lib/newspaper/issue-variants';
+
 /**
  * Newspaper page templates — the tile structure for each kind of page, plus
  * the default set of pages seeded for the single current working issue.
@@ -300,6 +302,70 @@ export const DEFAULT_PAGES: ReadonlyArray<{
   { kind: 'back', title: 'Back Page' },
 ];
 
+/** The 32-PAGE lineup (publisher direction 2026-12-13).
+ *
+ *  ⚠ PROVISIONAL — this is NOT a publisher-supplied layout. It is the 40-page
+ *  DEFAULT_PAGES flow trimmed by eight pages, keeping that book's rhythm: the
+ *  page-4 ad, the colophon on page 5, the ad cluster mid-Local-News, the ad
+ *  divider between Business and Opinion, and the sports run closing into the
+ *  back cover. The real 32-page template replaces this array wholesale; nothing
+ *  else needs to change when it does.
+ *
+ *  Against the 40-page book this gives up 2 Local News, 1 Nation & World,
+ *  1 Business, 1 Opinion, 1 Local Sports and 2 ad pages. Legals (2),
+ *  Classifieds (2), Fun Stuff (4) and Professional Sports (2) are unchanged —
+ *  those are fixed commitments that don't scale with the book. */
+export const STANDARD32_DEFAULT_PAGES: ReadonlyArray<{
+  kind: NpKind;
+  title: string;
+  section?: string;
+  colophon?: boolean;
+}> = [
+  { kind: 'front', title: 'Front Page' },
+  { kind: 'page2', title: 'Newsroom / Op-Ed' },
+  // Local News (4 — the 40-page book has 6)
+  { kind: 'generic', title: 'Local News', section: 'LOCAL NEWS' },
+  { kind: 'full_page_ad', title: 'Ad' },
+  { kind: 'generic', title: 'Local News', section: 'LOCAL NEWS', colophon: true },
+  { kind: 'generic', title: 'Local News', section: 'LOCAL NEWS' },
+  { kind: 'full_page_ad', title: 'Ad' },
+  { kind: 'full_page_ad', title: 'Ad' },
+  { kind: 'generic', title: 'Local News', section: 'LOCAL NEWS' },
+  // Nation & World (1 — the 40-page book has 2)
+  { kind: 'generic', title: 'Nation & World News', section: 'NATION & WORLD NEWS' },
+  // Business (1 — the 40-page book has 2)
+  { kind: 'generic', title: 'Business', section: 'BUSINESS' },
+  // Ad divider between Business and Opinion, as in the 40-page book
+  { kind: 'full_page_ad', title: 'Ad' },
+  // Opinion (3 — the 40-page book has 4)
+  { kind: 'generic', title: 'Opinion', section: 'OPINION' },
+  { kind: 'generic', title: 'Opinion', section: 'OPINION' },
+  { kind: 'generic', title: 'Opinion', section: 'OPINION' },
+  // Legals & Classifieds (4 — unchanged)
+  { kind: 'legals', title: 'Legal Notices' },
+  { kind: 'legals', title: 'Legal Notices' },
+  { kind: 'classifieds', title: 'Classifieds' },
+  { kind: 'classifieds', title: 'Classifieds' },
+  // Fun Stuff (4 — unchanged)
+  { kind: 'fun_box_office', title: 'Box Office', section: 'BOX OFFICE' },
+  { kind: 'fun_puzzles', title: 'Puzzles', section: 'PUZZLES' },
+  { kind: 'fun_comics', title: 'Funny Pages', section: 'FUNNY PAGES' },
+  { kind: 'fun_history', title: 'This Week in History', section: 'THIS WEEK IN HISTORY' },
+  // Ads before the sports run (2 — the 40-page book has 3)
+  { kind: 'full_page_ad', title: 'Ad' },
+  { kind: 'full_page_ad', title: 'Ad' },
+  // Professional Sports (2 — unchanged)
+  { kind: 'sports', title: 'Professional Sports', section: 'PROFESSIONAL SPORTS' },
+  { kind: 'sports', title: 'Professional Sports', section: 'PROFESSIONAL SPORTS' },
+  // Local Sports (4 — the 40-page book has 5)
+  { kind: 'sports', title: 'Local Sports', section: 'LOCAL SPORTS' },
+  { kind: 'sports', title: 'Local Sports', section: 'LOCAL SPORTS' },
+  { kind: 'sports', title: 'Local Sports', section: 'LOCAL SPORTS' },
+  { kind: 'sports', title: 'Local Sports', section: 'LOCAL SPORTS' },
+  // Page 32 — the Sports back cover
+  { kind: 'back', title: 'Back Page' },
+];
+
 /** The ELECTION ISSUE lineup (publisher direction 2026-10-07): the voter-guide
  *  section runs 6 election pages starting on page 3, right after the main
  *  editorial. To keep the 40-page book, the standard lineup gives up 2 Local
@@ -438,4 +504,29 @@ export type AdSize = (typeof AD_SIZES)[number]['value'];
 /** Human label for an ad size value ("full" → "Full Page"). */
 export function adSizeLabel(value?: string | null): string {
   return AD_SIZES.find((s) => s.value === value)?.label ?? 'Quarter Page';
+}
+
+/** The page lineup a given issue format seeds from. One place, so the board's
+ *  first-visit seed, the Format picker's first activation, and Rebuild Pages
+ *  all produce the same skeleton — including section headers and the
+ *  colophon, which an earlier inline copy of this mapping left off. */
+export function lineupFor(variant: IssueVariant) {
+  return variant === 'election'
+    ? ELECTION_DEFAULT_PAGES
+    : variant === 'standard32'
+    ? STANDARD32_DEFAULT_PAGES
+    : DEFAULT_PAGES;
+}
+
+/** Skeleton np_pages rows for a fresh issue of the given format. */
+export function lineupRowsFor(variant: IssueVariant) {
+  return lineupFor(variant).map((p, i) => ({
+    page_order: i + 1,
+    kind: p.kind,
+    title: p.title,
+    section_name: p.section ?? null,
+    template_data: p.colophon ? { show_colophon: true } : {},
+    status: 'tbd',
+    variant,
+  }));
 }

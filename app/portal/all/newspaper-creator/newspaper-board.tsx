@@ -31,7 +31,8 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { EditorStoryRow } from '@/lib/queries/editor-stories';
-import type { NpPage, NpItemSummary, IssueVariant } from '@/lib/queries/newspaper';
+import { ISSUE_VARIANTS, variantLabel, type IssueVariant } from '@/lib/newspaper/issue-variants';
+import type { NpPage, NpItemSummary } from '@/lib/queries/newspaper';
 import type { Ad } from '@/lib/queries/ads';
 import { isMaster, ADDABLE_TEMPLATE_KINDS, ASSIGNABLE_KINDS, pageHeading, templateFor, type NpKind } from '@/lib/newspaper-templates';
 import {
@@ -329,7 +330,7 @@ export function NewspaperBoard({
   function handleReset() {
     if (
       !confirm(
-        `Reset content for the ${issueVariant === 'election' ? 'ELECTION' : 'standard'} issue? This clears every page of the currently selected issue back to its blank wireframe (the page list and order are kept). The other issue is not touched.`
+        `Reset content for the ${variantLabel(issueVariant)}? This clears every page of the currently selected format back to its blank wireframe (the page list and order are kept). The other formats are not touched.`
       )
     )
       return;
@@ -349,16 +350,19 @@ export function NewspaperBoard({
     run(() => reseedPages());
   }
 
-  // "Election Issue" toggle (2026-10-07): NON-destructive switch between the
-  // two coexisting issues. Both keep their pages and content; the first time
-  // the election issue is activated, its blank skeleton (6 election pages
-  // starting on page 3) is created. Everything on this board - and Reset
-  // Content / Rebuild Pages / View File / the press export - follows the
-  // currently selected issue.
-  const isElectionIssue = issueVariant === 'election';
+  // Format picker (2026-12-13, extending the 2026-10-07 Election toggle):
+  // a NON-destructive switch between the three coexisting issues - the
+  // 40-page book, the 32-page book, and the Election Issue. Each keeps its own
+  // pages and content indefinitely; the first time a format is activated its
+  // blank skeleton is seeded. Nothing is ever cleared by switching - only
+  // Reset Content and Rebuild Pages clear, and only the ACTIVE format.
+  // Everything on this board, plus View File and the press export, follows it.
+  const activeVariantDef =
+    ISSUE_VARIANTS.find((v) => v.value === issueVariant) ?? ISSUE_VARIANTS[0];
 
-  function handleVariantToggle() {
-    run(() => setActiveVariant(isElectionIssue ? 'standard' : 'election'));
+  function handleVariantPick(next: IssueVariant) {
+    if (next === issueVariant) return;
+    run(() => setActiveVariant(next));
   }
 
   const pageIds = useMemo(() => order.map((p) => p.id), [order]);
@@ -497,30 +501,32 @@ export function NewspaperBoard({
           <div className="flex items-center justify-between mb-2 gap-2">
             <h3 className="text-xs uppercase tracking-widest font-bold text-zinc-500">Pages</h3>
             <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={handleVariantToggle}
-                disabled={isPending}
-                title={
-                  isElectionIssue
-                    ? 'Switch to the standard issue wireframe (the Election Issue is kept)'
-                    : 'Switch to the Election Issue wireframe (the standard issue is kept)'
-                }
-                className={cn(
-                  'inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold rounded border transition-colors disabled:opacity-60',
-                  isElectionIssue
-                    ? 'bg-brand-navy text-white border-brand-navy'
-                    : 'text-zinc-700 border-zinc-300 hover:bg-zinc-50'
-                )}
-              >
-                <span
+              {/* Format picker: switching is NON-destructive - every format
+                  keeps its own pages and content until Reset Content or
+                  Rebuild Pages is pressed while THAT format is active. */}
+              <label className="inline-flex items-center gap-1.5">
+                <span className="text-xs uppercase tracking-widest font-bold text-zinc-500">
+                  Format
+                </span>
+                <select
+                  value={issueVariant}
+                  onChange={(e) => handleVariantPick(e.target.value as IssueVariant)}
+                  disabled={isPending}
+                  title="Switch the issue format. Each format keeps its own pages and content - switching never deletes anything."
                   className={cn(
-                    'inline-block h-2 w-2 rounded-full',
-                    isElectionIssue ? 'bg-emerald-400' : 'bg-zinc-300'
+                    'rounded border px-3 py-1.5 text-sm font-semibold transition-colors disabled:opacity-60',
+                    issueVariant === 'standard'
+                      ? 'text-zinc-700 border-zinc-300 hover:bg-zinc-50'
+                      : 'bg-brand-navy text-white border-brand-navy'
                   )}
-                />
-                {isElectionIssue ? 'Election Issue ✓' : 'Election Issue'}
-              </button>
+                >
+                  {ISSUE_VARIANTS.map((v) => (
+                    <option key={v.value} value={v.value}>
+                      {v.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
               <div className="relative">
                 <button
                   type="button"
@@ -642,13 +648,13 @@ export function NewspaperBoard({
                 id="rebuild-confirm-title"
                 className="font-headline text-xl font-bold text-red-700"
               >
-                ⚠ Rebuild Pages - this deletes the {isElectionIssue ? 'ELECTION' : 'standard'} issue
+                ⚠ Rebuild Pages - this deletes the {activeVariantDef.label}
               </h2>
             </div>
             <div className="px-6 py-4 space-y-3 text-sm text-zinc-700">
               <p className="font-semibold text-zinc-900">
-                The currently selected issue&apos;s entire page structure will be deleted - every
-                page and everything on it (the other issue is not touched):
+                The currently selected format&apos;s entire page structure will be deleted - every
+                page and everything on it (the other formats are not touched):
               </p>
               <ul className="list-disc pl-5 space-y-1">
                 <li>All placed stories, ads, legals, classifieds, and pulled Fun Stuff pages</li>
@@ -656,8 +662,8 @@ export function NewspaperBoard({
                 <li>Any pages you added, renamed, reordered, or converted</li>
               </ul>
               <p>
-                A fresh blank {isElectionIssue ? 'Election Issue' : 'standard'} 40-page skeleton is
-                created in its place.{' '}
+                A fresh blank {activeVariantDef.label} skeleton of {activeVariantDef.pages} pages
+                is created in its place.{' '}
                 <span className="font-semibold text-red-700">This cannot be undone.</span>
               </p>
               <p className="text-zinc-500">

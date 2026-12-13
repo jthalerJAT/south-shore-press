@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { randomUUID } from 'node:crypto';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { LEGALS_BUCKET } from '@/lib/queries/legals';
+import { asVariant } from '@/lib/queries/newspaper';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -59,7 +60,7 @@ export async function POST(req: Request) {
       .select('value')
       .eq('key', 'active_variant')
       .maybeSingle();
-    const activeVariant = setting?.value === 'election' ? 'election' : 'standard';
+    const activeVariant = asVariant(setting?.value);
     const included = ((rows ?? []) as Array<{
       kind: string;
       include_in_paper: boolean | null;

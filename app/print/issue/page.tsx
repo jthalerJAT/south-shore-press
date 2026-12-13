@@ -19,7 +19,7 @@ import { PageFour } from '@/components/newspaper/page-four';
 import { ClassifiedPage } from '@/components/newspaper/classified-page';
 import { FullPageAd } from '@/components/newspaper/full-page-ad';
 import { FunPage } from '@/components/newspaper/fun-page';
-import type { NpPage } from '@/lib/queries/newspaper';
+import { asVariant, type NpPage } from '@/lib/queries/newspaper';
 import { type ProofItem } from '../../portal/all/newspaper-creator/[pageId]/print/proof-bands';
 import { FlowPage } from '../../portal/all/newspaper-creator/[pageId]/print/flow-page';
 
@@ -52,14 +52,14 @@ export default async function PrintIssue({
     .select('*')
     .order('page_order', { ascending: true });
 
-  // Export the ACTIVE issue (standard vs Election Issue — the board toggle).
-  // Falls back to 'standard' before migration 050.
+  // Export the ACTIVE issue (the board's Format picker: 40-page, 32-page or
+  // Election Issue). Falls back to 'standard' before migration 050.
   const { data: setting } = await admin
     .from('np_settings')
     .select('value')
     .eq('key', 'active_variant')
     .maybeSingle();
-  const activeVariant = setting?.value === 'election' ? 'election' : 'standard';
+  const activeVariant = asVariant(setting?.value);
 
   const all = ((rows ?? []) as NpPage[]).filter(
     (p) => p.include_in_paper !== false && (p.variant ?? 'standard') === activeVariant

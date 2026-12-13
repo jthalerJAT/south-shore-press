@@ -1,4 +1,8 @@
 import { createClient } from '@/lib/supabase/server';
+import {
+  asVariant as coerceVariant,
+  type IssueVariant,
+} from '@/lib/newspaper/issue-variants';
 import type { NpKind } from '@/lib/newspaper-templates';
 import type {
   StoredStoryLayout,
@@ -13,10 +17,15 @@ export type { StoredStoryLayout, StoredAdLayout, StoredLayout };
 
 export type NpStatus = 'tbd' | 'draft' | 'locked';
 
-/** Which of the two coexisting issues a page belongs to: the standard weekly
- *  book or the Election Issue special (2026-10-07). The board's toggle flips
- *  the ACTIVE variant (np_settings.active_variant); both page sets persist. */
-export type IssueVariant = 'standard' | 'election';
+// Issue formats live in lib/newspaper/issue-variants.ts so the board (a
+// client component) can import them without pulling in the server-only
+// Supabase client below. Re-exported here for existing server callers.
+export {
+  ISSUE_VARIANTS,
+  asVariant,
+  variantLabel,
+  type IssueVariant,
+} from '@/lib/newspaper/issue-variants';
 
 export type NpPage = {
   id: string;
@@ -88,7 +97,7 @@ export async function getActiveVariant(): Promise<IssueVariant> {
     .eq('key', 'active_variant')
     .maybeSingle();
   if (error || !data) return 'standard';
-  return data.value === 'election' ? 'election' : 'standard';
+  return coerceVariant(data.value);
 }
 
 /** Rows are filtered in JS (not SQL) so reads keep working before migration

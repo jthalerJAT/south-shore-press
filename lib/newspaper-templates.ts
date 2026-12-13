@@ -304,17 +304,23 @@ export const DEFAULT_PAGES: ReadonlyArray<{
 
 /** The 32-PAGE lineup (publisher direction 2026-12-13).
  *
- *  ⚠ PROVISIONAL — this is NOT a publisher-supplied layout. It is the 40-page
- *  DEFAULT_PAGES flow trimmed by eight pages, keeping that book's rhythm: the
- *  page-4 ad, the colophon on page 5, the ad cluster mid-Local-News, the ad
- *  divider between Business and Opinion, and the sports run closing into the
- *  back cover. The real 32-page template replaces this array wholesale; nothing
- *  else needs to change when it does.
+ *  Differences from the 40-page DEFAULT_PAGES book, all publisher-directed:
+ *   - Ads cut to FIVE pages, three of them the consecutive LIBRARY block that
+ *     runs immediately before the Legal Notices. The other two hold the
+ *     40-page book's two structural ad positions: the early page-4 ad, and
+ *     the divider between Business and Opinion.
+ *   - Fun Stuff cut from four pages to two: Box Office and the Funny Pages.
+ *     Puzzles and This Week in History do not run in the 32-page book (their
+ *     pull apps still feed the 40-page book).
+ *   - A Community Calendar page follows Fun Stuff.
+ *   - Business and Nation & World keep two pages each.
  *
- *  Against the 40-page book this gives up 2 Local News, 1 Nation & World,
- *  1 Business, 1 Opinion, 1 Local Sports and 2 ad pages. Legals (2),
- *  Classifieds (2), Fun Stuff (4) and Professional Sports (2) are unchanged —
- *  those are fixed commitments that don't scale with the book. */
+ *  That leaves four Local News pages. Legals (2), Classifieds (2),
+ *  Professional Sports (2) and Local Sports (4) are unchanged — fixed
+ *  commitments that don't scale with the book.
+ *
+ *  Section headers are starting points, as in the 40-page book: editors can
+ *  rename, insert, reorder, convert and delete from the board. */
 export const STANDARD32_DEFAULT_PAGES: ReadonlyArray<{
   kind: NpKind;
   title: string;
@@ -323,41 +329,43 @@ export const STANDARD32_DEFAULT_PAGES: ReadonlyArray<{
 }> = [
   { kind: 'front', title: 'Front Page' },
   { kind: 'page2', title: 'Newsroom / Op-Ed' },
-  // Local News (4 — the 40-page book has 6)
+  // Local News (4) — opens page 3, as in every issue audited
   { kind: 'generic', title: 'Local News', section: 'LOCAL NEWS' },
   { kind: 'full_page_ad', title: 'Ad' },
   { kind: 'generic', title: 'Local News', section: 'LOCAL NEWS', colophon: true },
   { kind: 'generic', title: 'Local News', section: 'LOCAL NEWS' },
-  { kind: 'full_page_ad', title: 'Ad' },
-  { kind: 'full_page_ad', title: 'Ad' },
   { kind: 'generic', title: 'Local News', section: 'LOCAL NEWS' },
-  // Nation & World (1 — the 40-page book has 2)
+  // Nation & World (2)
   { kind: 'generic', title: 'Nation & World News', section: 'NATION & WORLD NEWS' },
-  // Business (1 — the 40-page book has 2)
+  { kind: 'generic', title: 'Nation & World News', section: 'NATION & WORLD NEWS' },
+  // Business (2)
+  { kind: 'generic', title: 'Business', section: 'BUSINESS' },
   { kind: 'generic', title: 'Business', section: 'BUSINESS' },
   // Ad divider between Business and Opinion, as in the 40-page book
   { kind: 'full_page_ad', title: 'Ad' },
-  // Opinion (3 — the 40-page book has 4)
+  // Opinion (3)
   { kind: 'generic', title: 'Opinion', section: 'OPINION' },
   { kind: 'generic', title: 'Opinion', section: 'OPINION' },
   { kind: 'generic', title: 'Opinion', section: 'OPINION' },
-  // Legals & Classifieds (4 — unchanged)
+  // LIBRARY AD BLOCK (3 consecutive) — runs straight into the Legal Notices
+  { kind: 'full_page_ad', title: 'Library Ad' },
+  { kind: 'full_page_ad', title: 'Library Ad' },
+  { kind: 'full_page_ad', title: 'Library Ad' },
+  // Legals & Classifieds (4)
   { kind: 'legals', title: 'Legal Notices' },
   { kind: 'legals', title: 'Legal Notices' },
   { kind: 'classifieds', title: 'Classifieds' },
   { kind: 'classifieds', title: 'Classifieds' },
-  // Fun Stuff (4 — unchanged)
+  // Fun Stuff (2 — no Puzzles or This Week in History in this book)
   { kind: 'fun_box_office', title: 'Box Office', section: 'BOX OFFICE' },
-  { kind: 'fun_puzzles', title: 'Puzzles', section: 'PUZZLES' },
   { kind: 'fun_comics', title: 'Funny Pages', section: 'FUNNY PAGES' },
-  { kind: 'fun_history', title: 'This Week in History', section: 'THIS WEEK IN HISTORY' },
-  // Ads before the sports run (2 — the 40-page book has 3)
-  { kind: 'full_page_ad', title: 'Ad' },
-  { kind: 'full_page_ad', title: 'Ad' },
-  // Professional Sports (2 — unchanged)
+  // Community Calendar — a flow page; see the note in the 32-page section of
+  // the board docs if it starts arriving as supplied full-page artwork.
+  { kind: 'generic', title: 'Community Calendar', section: 'COMMUNITY CALENDAR' },
+  // Professional Sports (2)
   { kind: 'sports', title: 'Professional Sports', section: 'PROFESSIONAL SPORTS' },
   { kind: 'sports', title: 'Professional Sports', section: 'PROFESSIONAL SPORTS' },
-  // Local Sports (4 — the 40-page book has 5)
+  // Local Sports (4)
   { kind: 'sports', title: 'Local Sports', section: 'LOCAL SPORTS' },
   { kind: 'sports', title: 'Local Sports', section: 'LOCAL SPORTS' },
   { kind: 'sports', title: 'Local Sports', section: 'LOCAL SPORTS' },

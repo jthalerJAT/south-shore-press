@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { requireRole } from '@/lib/auth';
 import { PortalShell } from '@/components/portal/portal-shell';
 import { getTrafficSummary, getTopContent } from '@/lib/queries/traffic';
+import { getMeterSummary } from '@/lib/queries/meter';
 import { getVisitorStats, getTopReferrers, getTopSources, isVercelAnalyticsConfigured } from '@/lib/vercel-analytics';
 import { TrafficDashboard } from './traffic-dashboard';
 
@@ -15,12 +16,13 @@ export const dynamic = 'force-dynamic';
 export default async function TrafficStatsPage() {
   const user = await requireRole(['editor', 'admin', 'master admin'], '/portal/all/traffic');
 
-  const [stats, frames, visitorStats, referrers, sources] = await Promise.all([
+  const [stats, frames, visitorStats, referrers, sources, meter] = await Promise.all([
     getTrafficSummary(),
     getTopContent(),
     getVisitorStats(),
     getTopReferrers(),
     getTopSources(),
+    getMeterSummary(),
   ]);
 
   return (
@@ -38,6 +40,7 @@ export default async function TrafficStatsPage() {
         referrers={referrers}
         sources={sources}
         vercelConfigured={isVercelAnalyticsConfigured()}
+        meter={meter}
       />
     </PortalShell>
   );

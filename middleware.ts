@@ -19,6 +19,21 @@ export async function middleware(request: NextRequest) {
   // needed. Result is discarded.
   await supabase.auth.getUser();
 
+  // Paywall shadow meter (migration 059): every browser gets an anonymous,
+  // HttpOnly reader id. The story-view beacon reads it to count distinct
+  // articles per reader per month — measurement only, nothing is blocked.
+  // Server-set + HttpOnly keeps it out of Safari ITP's 7-day script-cookie
+  // cap. 400 days is Chrome's maximum cookie lifetime.
+  if (!request.cookies.get('ssp_reader')) {
+    response.cookies.set('ssp_reader', crypto.randomUUID(), {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 60 * 60 * 24 * 400,
+    });
+  }
+
   return response;
 }
 

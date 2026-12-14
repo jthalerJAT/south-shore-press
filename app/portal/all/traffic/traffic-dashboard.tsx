@@ -12,6 +12,7 @@
  */
 import { useState } from 'react';
 import type { TrafficStat, TopContentFrame } from '@/lib/queries/traffic';
+import type { MeterSummary } from '@/lib/queries/meter';
 import type { VisitorStat, ReferrerRow, SourceRow } from '@/lib/vercel-analytics';
 
 /** Friendly names for the utm_source tags our own share links set. */
@@ -19,6 +20,14 @@ const SOURCE_LABELS: Record<string, string> = {
   x: 'X (tagged links)',
   email: 'Email shares',
 };
+
+/** Footnote for the shadow-meter card. Lives here (not lib/queries/meter.ts)
+ *  because that module imports the server-only admin client and this file is
+ *  a client component — only the TYPE may cross that boundary. */
+const METER_COLLECTION_NOTE =
+  'Distinct articles per reader (anonymous ssp_reader cookie, one browser = one reader) per Eastern ' +
+  'calendar month. Collection began Dec 14, 2026 - measurement only, no reader is ever blocked. ' +
+  'The 1-article bucket includes search/social drive-bys and any bots that run JavaScript.';
 
 function GrowthChip({ value, label }: { value: number | null; label: string }) {
   if (value === null) {
@@ -48,6 +57,7 @@ export function TrafficDashboard({
   referrers,
   sources,
   vercelConfigured,
+  meter,
 }: {
   stats: TrafficStat[];
   frames: TopContentFrame[];
@@ -56,6 +66,8 @@ export function TrafficDashboard({
   referrers: ReferrerRow[] | null;
   sources: SourceRow[] | null;
   vercelConfigured: boolean;
+  /** Paywall shadow meter (migration 059); null until the migration is applied. */
+  meter: MeterSummary | null;
 }) {
   const [frameKey, setFrameKey] = useState<TopContentFrame['key']>('month');
   const frame = frames.find((f) => f.key === frameKey) ?? frames[0];
@@ -129,6 +141,79 @@ export function TrafficDashboard({
         </a>{' '}
         (Vercel login required).
       </p>
+
+      {/* ── Paywall shadow meter (migration 059, 2026-12-14) ── */}
+      <div>
+        <h2 className="text-xs uppercase tracking-widest font-bold text-zinc-500 mb-3">
+          Paywall Shadow Meter{meter ? ` - ${meter.monthLabel}` : ''}
+        </h2>
+        {!meter ? (
+          <div className="rounded border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            <span className="font-semibold">Not collecting yet.</span> Apply migration{' '}
+            <code className="font-mono">059_meter_views.sql</code> in the Supabase SQL editor -
+            the distribution will start filling in from the next page view.
+          </div>
+        ) : meter.totalReaders === 0 ? (
+          <div className="rounded border border-zinc-200 bg-white px-4 py-3 text-sm text-zinc-500 italic">
+            Collecting - no metered views recorded yet this month.
+          </div>
+        ) : (
+          <div className="rounded border border-zinc-200 bg-white p-4 space-y-4">
+            {/* Would-hit-the-wall callouts */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {meter.overLimit.map((o) => (
+                <div key={o.freeLimit} className="rounded bg-zinc-50 border border-zinc-100 p-3">
+                  <div className="text-[11px] uppercase tracking-widest font-bold text-zinc-500">
+                    {o.freeLimit} free articles
+                  </div>
+                  <div className="mt-1 text-2xl font-bold text-zinc-900 tabular-nums">
+                    {o.readers.toLocaleString()}
+                  </div>
+                  <div className="text-xs text-zinc-500">
+                    readers would hit the wall ({o.pct < 0.1 && o.readers > 0 ? '<0.1' : o.pct.toFixed(1)}%)
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Distribution */}
+            <div>
+              <div className="flex items-baseline justify-between mb-2">
+                <div className="text-[11px] uppercase tracking-widest font-bold text-zinc-500">
+                  Distinct articles read per reader
+                </div>
+                <div className="text-xs text-zinc-500 tabular-nums">
+                  {meter.totalReaders.toLocaleString()} readers tracked
+                </div>
+              </div>
+              <ul className="space-y-1.5">
+                {meter.buckets.map((b) => {
+                  const max = Math.max(...meter.buckets.map((x) => x.readers), 1);
+                  const pct = meter.totalReaders > 0 ? (b.readers / meter.totalReaders) * 100 : 0;
+                  return (
+                    <li key={b.label} className="grid grid-cols-[6.5rem_1fr_auto] items-center gap-2">
+                      <span className="text-sm text-zinc-700">{b.label}</span>
+                      <div className="h-4 rounded bg-zinc-100 overflow-hidden">
+                        <div
+                          className="h-full rounded bg-brand-red/80"
+                          style={{ width: `${Math.max((b.readers / max) * 100, b.readers > 0 ? 1.5 : 0)}%` }}
+                        />
+                      </div>
+                      <span className="text-sm font-semibold text-zinc-900 tabular-nums text-right w-28">
+                        {b.readers.toLocaleString()}
+                        <span className="ml-1 text-xs font-normal text-zinc-400">
+                          {pct.toFixed(1)}%
+                        </span>
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          </div>
+        )}
+        <p className="mt-2 text-xs text-zinc-400">{METER_COLLECTION_NOTE}</p>
+      </div>
 
       {/* ── Top referrers (Vercel Web Analytics, trailing 30 days) ── */}
       {referrers && referrers.length > 0 ? (

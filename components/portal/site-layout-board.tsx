@@ -57,16 +57,16 @@ const HOMEPAGE_GROUPS: ReadonlyArray<SlotGroup> = [
     description: '10 headlines in the right-side rail next to the hero',
     count: 10,
   },
+  { key: 'home.local', title: 'Local Rail', count: 4 },
+  { key: 'home.sports', title: 'Sports Rail', count: 4 },
+  { key: 'home.national', title: 'Nation Rail', count: 4 },
+  { key: 'home.opinion', title: 'Opinion Rail', count: 4 },
   {
     key: 'home.video-vault',
     title: 'Video Vault Rail',
-    description: '4 cards - first section under the hero',
+    description: '4 cards - last section on the homepage',
     count: 4,
   },
-  { key: 'home.local', title: 'Local Rail', count: 4 },
-  { key: 'home.sports', title: 'Sports Rail', count: 4 },
-  { key: 'home.opinion', title: 'Opinion Rail', count: 4 },
-  { key: 'home.national', title: 'Nation Rail', count: 4 },
 ];
 
 // /sports has a custom layout (recent rail + 3 sub-section blocks), so

@@ -16,15 +16,15 @@ import { SITE_SECTIONS } from '@/lib/site-config';
 export const revalidate = 60;
 
 // Per-section rails below the hero block, in display order.
-// Video Vault now sits first per editor request (was at the bottom).
+// Local leads; Video Vault sits last per editor request 2026-12-20.
 const HOMEPAGE_SECTION_SLUGS = [
-  'video-vault',
   'local',
   'sports',
   'state',
   'national',
   'opinion',
   'business',
+  'video-vault',
 ];
 
 export default async function HomePage() {
@@ -119,10 +119,10 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* SECTION RAILS — full-width, stacked below. Video Vault first.
-          Video Vault renders even when empty so its slot in the order
-          is preserved; other sections collapse out of the layout when
-          they have no published content. */}
+      {/* SECTION RAILS — full-width, stacked below. Local leads,
+          Video Vault closes. Video Vault still renders even when empty;
+          other sections collapse out of the layout when they have no
+          published content. */}
       {sectionRails.map((rail) => (
         <SectionRail
           key={rail.slug}

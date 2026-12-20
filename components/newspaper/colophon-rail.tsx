@@ -140,7 +140,7 @@ export function ColophonRail({ width = 215 }: { width?: number }) {
         <p style={{ fontStyle: 'italic' }}>Mailing Address</p>
         <p>P.O. Box 316, Shirley, New York 11967</p>
         <p style={{ fontWeight: 700, marginTop: 3 }}>
-          Tel: (631) 213-7901 • Fax: (631) 784-3377
+          Tel: (631) 213-7901
         </p>
         <p style={{ fontStyle: 'italic', marginTop: 3 }}>E-Mail</p>
         <p>
@@ -159,16 +159,16 @@ export function ColophonRail({ width = 215 }: { width?: number }) {
       <Rule />
       <div style={{ textAlign: 'center' }}>
         <p style={{ fontWeight: 700 }}>Managing Editor</p>
-        <p>Stefan Mychajliw</p>
+        <p>Neil W. McCabe</p>
         <p style={{ fontWeight: 700, marginTop: 3 }}>Senior Reporter</p>
         <p>George Santos</p>
         <p style={{ fontWeight: 700, marginTop: 3 }}>Photographers &amp; Reporters</p>
         <p>
           Howard Roark, Tom Barton, Nancy Burner, Rich Acritelli, Tara D&apos;Amato, Donna Rolando,
-          Karl Grossman, Kathryn Nocerino, Charles Clampet, C.R. Mercer
+          Karl Grossman, Kathryn Nocerino, Charles Clampet, C.R. Mercer, Gail Wynand
         </p>
         <p style={{ fontWeight: 700, marginTop: 3 }}>Sales Manager</p>
-        <p>Neil W. McCabe</p>
+        <p>Fred Towle</p>
         <p style={{ fontStyle: 'italic', marginTop: 4 }}>First Copy Free. Each Additional Copy is 75¢</p>
         <p style={{ fontWeight: 700, fontStyle: 'italic', marginTop: 3 }}>
           ${PLAN_DISPLAY.print_monthly.amount}.00 Monthly Subscription
@@ -185,7 +185,7 @@ export function ColophonRail({ width = 215 }: { width?: number }) {
 
       <Rule />
       <p style={{ fontSize: FIT_FS, lineHeight: 1.25, textAlign: 'justify' }}>
-        Copyright© 2025 South Shore Press, LLC. All rights reserved. Material appearing herein may
+        Copyright© 2027 South Shore Press, LLC. All rights reserved. Material appearing herein may
         not be published, broadcast, rewritten or redistributed in any form. Copying part or all of
         the editorial or graphic arts in any machine-readable form, making multiple printouts
         thereof or other uses of the work product contained herein is expressly prohibited and is
@@ -195,7 +195,7 @@ export function ColophonRail({ width = 215 }: { width?: number }) {
         LLC. shall be the property of South Shore Press, LLC. No such ad or any part thereof may be
         reproduced or assigned without the express written consent of South Shore Press, LLC. South
         Shore Press, LLC. assumes no financial responsibility for errors beyond the cost of the
-        actual space occupied by the error. Postmaster: Send address changes to P.O. Box 431,
+        actual space occupied by the error. Postmaster: Send address changes to P.O. Box 316,
         Shirley, N.Y. 11967.
       </p>
 

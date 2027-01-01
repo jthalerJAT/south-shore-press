@@ -26,6 +26,8 @@ type StoryDefaults = {
   photo_caption?: string | null;
   photo_credit?: string | null;
   extra_photo_urls?: string[] | null;
+  extra_photo_captions?: string[] | null;
+  extra_photo_credits?: string[] | null;
   categories?: string[] | null;
   sponsored?: boolean | null;
   status?: 'draft' | 'submitted' | 'published' | 'unpublished';
@@ -340,10 +342,12 @@ export function StoryForm({ mode, role, defaults, flash, canEdit }: Props) {
       {/* Extra photos - dynamic list of URL inputs. Optional, unlimited. */}
       <Field
         label="Additional photos"
-        hint="Optional. These run through the body of the story, in the order listed here — use the arrows to reorder. Image or YouTube URLs both work."
+        hint="Optional. These run through the body of the story, in the order listed here — use the arrows to reorder. Image or YouTube URLs both work. Caption and credit are per photo."
       >
         <ExtraPhotosField
           defaultUrls={defaults?.extra_photo_urls ?? []}
+          defaultCaptions={defaults?.extra_photo_captions ?? []}
+          defaultCredits={defaults?.extra_photo_credits ?? []}
           disabled={disabled}
         />
       </Field>
@@ -540,41 +544,52 @@ function DeleteButton({ headline }: { headline: string }) {
 }
 
 /**
- * Dynamic list of "additional photo URL" inputs. Each row is a single
- * `<input name="extra_photo_url">` element so the server-side
- * FormData.getAll('extra_photo_url') captures every value in submit
- * order. The "+ Add another photo" button is always rendered at the
- * bottom so editors can keep adding as many photos as they want.
+ * Dynamic list of additional-photo rows. Each row submits three inputs —
+ * `extra_photo_url`, `extra_photo_caption`, `extra_photo_credit` — and all
+ * three are ALWAYS rendered, even when blank, so the server's
+ * FormData.getAll() lists stay index-aligned. The action zips them and
+ * drops rows with no URL (zipPhotoRows), which is why a caption typed
+ * against a blank URL row disappears with it.
  *
  * Row order is editorial order: planStoryPhotos() spreads these through
  * the article body in the order they appear here, so the up/down arrows
  * are how a reporter decides which photo a reader meets first.
  *
- * Pre-fills from `defaultUrls`. Empty rows are filtered out server-
- * side, so it's safe to start the list with one empty row even on
- * a brand-new story (gives users a visible target to paste into).
+ * Pre-fills from the three parallel columns. Captions/credits may be
+ * shorter than the URL list on a story saved before migration 060, so
+ * they're read positionally with a blank fallback.
  */
+type PhotoRow = { url: string; caption: string; credit: string };
+
 function ExtraPhotosField({
   defaultUrls,
+  defaultCaptions,
+  defaultCredits,
   disabled,
 }: {
   defaultUrls: string[];
+  defaultCaptions: string[];
+  defaultCredits: string[];
   disabled: boolean;
 }) {
-  // Start with the pre-filled URLs, or a single empty row if none.
-  // Empty rows are valid - they get dropped on submit.
-  const [rows, setRows] = useState<string[]>(
-    defaultUrls.length > 0 ? defaultUrls : ['']
+  const [rows, setRows] = useState<PhotoRow[]>(() =>
+    defaultUrls.length > 0
+      ? defaultUrls.map((url, i) => ({
+          url,
+          caption: defaultCaptions[i] ?? '',
+          credit: defaultCredits[i] ?? '',
+        }))
+      : [{ url: '', caption: '', credit: '' }]
   );
 
   function addRow() {
-    setRows((prev) => [...prev, '']);
+    setRows((prev) => [...prev, { url: '', caption: '', credit: '' }]);
   }
   function removeRow(idx: number) {
     setRows((prev) => prev.filter((_, i) => i !== idx));
   }
-  function updateRow(idx: number, value: string) {
-    setRows((prev) => prev.map((v, i) => (i === idx ? value : v)));
+  function patchRow(idx: number, patch: Partial<PhotoRow>) {
+    setRows((prev) => prev.map((r, i) => (i === idx ? { ...r, ...patch } : r)));
   }
   /** Swap a row with its neighbour. `delta` is -1 (up) or +1 (down). */
   function moveRow(idx: number, delta: number) {
@@ -588,56 +603,89 @@ function ExtraPhotosField({
   }
 
   return (
-    <div className="flex flex-col gap-2">
-      {rows.map((url, idx) => (
-        <div key={idx} className="flex items-start gap-2">
-          <div className="flex-1">
-            <PhotoUrlField
-              name="extra_photo_url"
-              value={url}
-              onChange={(v) => updateRow(idx, v)}
+    <div className="flex flex-col gap-3">
+      {rows.map((row, idx) => (
+        <div
+          key={idx}
+          className="rounded border border-zinc-200 bg-zinc-50/60 p-2.5 flex flex-col gap-2"
+        >
+          <div className="flex items-start gap-2">
+            <span className="mt-2 text-[11px] font-bold uppercase tracking-widest text-zinc-400 w-10 shrink-0">
+              {`No. ${idx + 1}`}
+            </span>
+            <div className="flex-1">
+              <PhotoUrlField
+                name="extra_photo_url"
+                value={row.url}
+                onChange={(v) => patchRow(idx, { url: v })}
+                disabled={disabled}
+              />
+            </div>
+            {/* Reorder arrows — row order decides where each photo lands in
+                the body, so they're only useful once there's a second row. */}
+            {rows.length > 1 ? (
+              <div className="flex flex-col">
+                <button
+                  type="button"
+                  onClick={() => moveRow(idx, -1)}
+                  disabled={disabled || idx === 0}
+                  aria-label={`Move photo ${idx + 1} earlier`}
+                  className="px-1 text-zinc-500 hover:text-zinc-900 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                >
+                  <ChevronUp className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => moveRow(idx, 1)}
+                  disabled={disabled || idx === rows.length - 1}
+                  aria-label={`Move photo ${idx + 1} later`}
+                  className="px-1 text-zinc-500 hover:text-zinc-900 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                >
+                  <ChevronDown className="w-4 h-4" />
+                </button>
+              </div>
+            ) : null}
+            {/* Only show Remove if there's more than one row OR the row has
+                content; otherwise the lone empty row stays as a paste target. */}
+            {rows.length > 1 || row.url || row.caption || row.credit ? (
+              <button
+                type="button"
+                onClick={() => removeRow(idx)}
+                disabled={disabled}
+                aria-label={`Remove photo ${idx + 1}`}
+                className="p-2 text-zinc-500 hover:text-red-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            ) : (
+              <span className="w-8" aria-hidden="true" />
+            )}
+          </div>
+
+          {/* Caption + credit for THIS photo. Always submitted, blank or
+              not, so the server can zip them against the URL above. */}
+          <div className="flex flex-col sm:flex-row gap-2 sm:pl-12">
+            <input
+              type="text"
+              name="extra_photo_caption"
+              value={row.caption}
+              onChange={(e) => patchRow(idx, { caption: e.target.value })}
               disabled={disabled}
+              aria-label={`Caption for photo ${idx + 1}`}
+              placeholder="Caption (optional)"
+              className="flex-1 min-w-0 px-2.5 py-1.5 text-sm border border-zinc-300 rounded focus:outline-none focus:ring-2 focus:ring-brand-red/40 disabled:bg-zinc-100 disabled:cursor-not-allowed"
+            />
+            <input
+              type="text"
+              name="extra_photo_credit"
+              value={row.credit}
+              onChange={(e) => patchRow(idx, { credit: e.target.value })}
+              disabled={disabled}
+              aria-label={`Credit for photo ${idx + 1}`}
+              placeholder="Credit (optional)"
+              className="sm:w-56 px-2.5 py-1.5 text-sm border border-zinc-300 rounded focus:outline-none focus:ring-2 focus:ring-brand-red/40 disabled:bg-zinc-100 disabled:cursor-not-allowed"
             />
           </div>
-          {/* Reorder arrows — row order decides where each photo lands in
-              the body, so they're only useful once there's a second row. */}
-          {rows.length > 1 ? (
-            <div className="flex flex-col">
-              <button
-                type="button"
-                onClick={() => moveRow(idx, -1)}
-                disabled={disabled || idx === 0}
-                aria-label={`Move photo ${idx + 1} earlier`}
-                className="px-1 text-zinc-500 hover:text-zinc-900 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-              >
-                <ChevronUp className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => moveRow(idx, 1)}
-                disabled={disabled || idx === rows.length - 1}
-                aria-label={`Move photo ${idx + 1} later`}
-                className="px-1 text-zinc-500 hover:text-zinc-900 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-              >
-                <ChevronDown className="w-4 h-4" />
-              </button>
-            </div>
-          ) : null}
-          {/* Only show Remove if there's more than one row OR the row has
-              content; otherwise the lone empty row stays as a paste target. */}
-          {rows.length > 1 || url ? (
-            <button
-              type="button"
-              onClick={() => removeRow(idx)}
-              disabled={disabled}
-              aria-label={`Remove photo ${idx + 1}`}
-              className="p-2 text-zinc-500 hover:text-red-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          ) : (
-            <span className="w-8" aria-hidden="true" />
-          )}
         </div>
       ))}
       <div>

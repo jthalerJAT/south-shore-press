@@ -15,12 +15,15 @@ import { useEffect, useRef, useState, useTransition } from 'react';
 import { FormatTextarea } from '@/components/portal/format-textarea';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Plus, X, Sparkles, ExternalLink, Send, Globe } from 'lucide-react';
+import { Plus, X, ChevronUp, ChevronDown, Sparkles, ExternalLink, Send, Globe } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { SITE_SECTIONS, SPORTS_SUBCATEGORIES, PRINT_ONLY_SLUG, PRINT_ONLY_LABEL } from '@/lib/site-config';
 import { PhotoUrlField } from '@/app/portal/all/newspaper-creator/photo-url-field';
 import type { AdminStory, AiTurn } from '@/lib/queries/admin-stories';
 import { saveAdminStory, pushToStoryEditor, deleteAdminStory, askAi, type AdminStoryInput } from './actions';
+
+/** One additional-photo row: the image plus its own caption and credit. */
+type AdminPhotoRow = { url: string; caption: string; credit: string };
 
 const inputCls =
   'block w-full rounded border border-zinc-300 px-3 py-2 text-base focus:border-brand-red focus:outline-none focus:ring-1 focus:ring-brand-red disabled:bg-zinc-50 disabled:text-zinc-500';
@@ -47,8 +50,17 @@ export function AdminStoryForm({
   const [caption, setCaption] = useState(story?.photo_caption ?? '');
   const [credit, setCredit] = useState(story?.photo_credit ?? '');
   const [body, setBody] = useState(story?.body ?? '');
-  const [extra, setExtra] = useState<string[]>(
-    story?.extra_photo_urls && story.extra_photo_urls.length > 0 ? story.extra_photo_urls : ['']
+  // One row per additional photo, each carrying its own caption and
+  // credit. Captions/credits may be shorter than the URL list on a draft
+  // saved before migration 060, so they're read positionally.
+  const [extra, setExtra] = useState<AdminPhotoRow[]>(() =>
+    story?.extra_photo_urls && story.extra_photo_urls.length > 0
+      ? story.extra_photo_urls.map((url, i) => ({
+          url,
+          caption: story.extra_photo_captions?.[i] ?? '',
+          credit: story.extra_photo_credits?.[i] ?? '',
+        }))
+      : [{ url: '', caption: '', credit: '' }]
   );
 
   // AI conversation: saved with the admin draft, disposed of on push.
@@ -74,9 +86,25 @@ export function AdminStoryForm({
       hero_photo_url: heroUrl,
       photo_caption: caption,
       photo_credit: credit,
-      extra_photo_urls: extra,
+      extra_photo_urls: extra.map((r) => r.url),
+      extra_photo_captions: extra.map((r) => r.caption),
+      extra_photo_credits: extra.map((r) => r.credit),
       sponsored,
     };
+  }
+
+  function patchExtra(idx: number, patch: Partial<AdminPhotoRow>) {
+    setExtra((rows) => rows.map((r, i) => (i === idx ? { ...r, ...patch } : r)));
+  }
+  /** Swap a row with its neighbour. `delta` is -1 (up) or +1 (down). */
+  function moveExtra(idx: number, delta: number) {
+    setExtra((rows) => {
+      const to = idx + delta;
+      if (to < 0 || to >= rows.length) return rows;
+      const next = [...rows];
+      [next[idx], next[to]] = [next[to], next[idx]];
+      return next;
+    });
   }
 
   function toggleCategory(slug: string) {
@@ -445,32 +473,79 @@ export function AdminStoryForm({
         </div>
       ) : null}
 
-      <Field label="Additional photos" hint="Optional. These run through the body of the story, in the order listed here. Image or YouTube URLs both work.">
-        <div className="flex flex-col gap-2">
-          {extra.map((url, idx) => (
-            <div key={idx} className="flex items-start gap-2">
-              <div className="flex-1">
-                <PhotoUrlField name="extra_photo_url" value={url} onChange={(v) => setExtra((rows) => rows.map((r, i) => (i === idx ? v : r)))} disabled={disabled} />
+      <Field label="Additional photos" hint="Optional. These run through the body of the story, in the order listed here — use the arrows to reorder. Image or YouTube URLs both work. Caption and credit are per photo.">
+        <div className="flex flex-col gap-3">
+          {extra.map((row, idx) => (
+            <div key={idx} className="rounded border border-zinc-200 bg-zinc-50/60 p-2.5 flex flex-col gap-2">
+              <div className="flex items-start gap-2">
+                <span className="mt-2 text-[11px] font-bold uppercase tracking-widest text-zinc-400 w-10 shrink-0">
+                  {`No. ${idx + 1}`}
+                </span>
+                <div className="flex-1">
+                  <PhotoUrlField name="extra_photo_url" value={row.url} onChange={(v) => patchExtra(idx, { url: v })} disabled={disabled} />
+                </div>
+                {extra.length > 1 ? (
+                  <div className="flex flex-col">
+                    <button
+                      type="button"
+                      onClick={() => moveExtra(idx, -1)}
+                      disabled={disabled || idx === 0}
+                      aria-label={`Move photo ${idx + 1} earlier`}
+                      className="px-1 text-zinc-500 hover:text-zinc-900 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                    >
+                      <ChevronUp className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => moveExtra(idx, 1)}
+                      disabled={disabled || idx === extra.length - 1}
+                      aria-label={`Move photo ${idx + 1} later`}
+                      className="px-1 text-zinc-500 hover:text-zinc-900 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+                    >
+                      <ChevronDown className="w-4 h-4" />
+                    </button>
+                  </div>
+                ) : null}
+                {extra.length > 1 || row.url || row.caption || row.credit ? (
+                  <button
+                    type="button"
+                    onClick={() => setExtra((rows) => rows.filter((_, i) => i !== idx))}
+                    disabled={disabled}
+                    aria-label={`Remove photo ${idx + 1}`}
+                    className="p-2 text-zinc-500 hover:text-red-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                ) : (
+                  <span className="w-8" aria-hidden="true" />
+                )}
               </div>
-              {extra.length > 1 || url ? (
-                <button
-                  type="button"
-                  onClick={() => setExtra((rows) => rows.filter((_, i) => i !== idx))}
+              <div className="flex flex-col sm:flex-row gap-2 sm:pl-12">
+                <input
+                  type="text"
+                  value={row.caption}
+                  onChange={(e) => patchExtra(idx, { caption: e.target.value })}
                   disabled={disabled}
-                  aria-label={`Remove photo ${idx + 1}`}
-                  className="p-2 text-zinc-500 hover:text-red-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              ) : (
-                <span className="w-8" aria-hidden="true" />
-              )}
+                  aria-label={`Caption for photo ${idx + 1}`}
+                  placeholder="Caption (optional)"
+                  className="flex-1 min-w-0 px-2.5 py-1.5 text-sm border border-zinc-300 rounded focus:outline-none focus:ring-2 focus:ring-brand-red/40 disabled:bg-zinc-100 disabled:cursor-not-allowed"
+                />
+                <input
+                  type="text"
+                  value={row.credit}
+                  onChange={(e) => patchExtra(idx, { credit: e.target.value })}
+                  disabled={disabled}
+                  aria-label={`Credit for photo ${idx + 1}`}
+                  placeholder="Credit (optional)"
+                  className="sm:w-56 px-2.5 py-1.5 text-sm border border-zinc-300 rounded focus:outline-none focus:ring-2 focus:ring-brand-red/40 disabled:bg-zinc-100 disabled:cursor-not-allowed"
+                />
+              </div>
             </div>
           ))}
           <div>
             <button
               type="button"
-              onClick={() => setExtra((rows) => [...rows, ''])}
+              onClick={() => setExtra((rows) => [...rows, { url: '', caption: '', credit: '' }])}
               disabled={disabled}
               className="inline-flex items-center gap-1 text-sm font-medium text-brand-red hover:underline disabled:opacity-50"
             >

@@ -20,6 +20,8 @@ const NOT_PRINT_ONLY = `{${PRINT_ONLY_SLUG}}`;
  *     body text,
  *     hero_photo_url text,           -- may be photo URL OR YouTube URL
  *     extra_photo_urls text[],
+ *     extra_photo_captions text[],   -- index-aligned with the URLs
+ *     extra_photo_credits text[],
  *     categories text[],             -- e.g. ['local','sports']
  *     status enum(draft|submitted|published|unpublished),
  *     published_at timestamptz,
@@ -42,6 +44,8 @@ export type StoryListItem = {
 export type StoryDetail = StoryListItem & {
   body: string | null;
   extra_photo_urls: string[] | null;
+  extra_photo_captions: string[] | null;
+  extra_photo_credits: string[] | null;
   photo_caption: string | null;
   photo_credit: string | null;
   created_at: string;
@@ -55,6 +59,7 @@ const LIST_COLUMNS =
 
 const DETAIL_COLUMNS = `
   id, headline, subline, byline, body, hero_photo_url, extra_photo_urls,
+  extra_photo_captions, extra_photo_credits,
   photo_caption, photo_credit,
   categories, status, published_at, created_at, author_id, sponsored,
   author:profiles!stories_author_id_fkey(display_name)

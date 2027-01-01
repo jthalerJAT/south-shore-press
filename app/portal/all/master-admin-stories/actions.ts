@@ -7,6 +7,7 @@ import { llmComplete, isModelEnabled, DEFAULT_MODEL } from '@/lib/llm';
 import { SITE_SECTIONS, SPORTS_SUBCATEGORIES, PRINT_ONLY_SLUG } from '@/lib/site-config';
 import { isMissingTable, isMissingAiThread, type AiTurn } from '@/lib/queries/admin-stories';
 import { getHouseStyle, houseStyleBlock, HOUSE_STYLE_KEY } from '@/lib/house-style';
+import { zipPhotoRows } from '@/lib/story-photos';
 
 /**
  * Master Admin Stories - server actions. Every action re-checks that the
@@ -43,6 +44,8 @@ export type AdminStoryInput = {
   photo_caption: string;
   photo_credit: string;
   extra_photo_urls: string[];
+  extra_photo_captions?: string[];
+  extra_photo_credits?: string[];
   sponsored: boolean;
 };
 
@@ -82,7 +85,20 @@ function clean(input: AdminStoryInput) {
     hero_photo_url: (input.hero_photo_url ?? '').trim() || null,
     photo_caption: (input.photo_caption ?? '').trim() || null,
     photo_credit: (input.photo_credit ?? '').trim() || null,
-    extra_photo_urls: (input.extra_photo_urls ?? []).map((u) => String(u).trim()).filter(Boolean),
+    // Zip before filtering so a blank row takes its caption and credit
+    // with it and index i keeps describing the same photo.
+    ...(() => {
+      const z = zipPhotoRows({
+        urls: input.extra_photo_urls,
+        captions: input.extra_photo_captions,
+        credits: input.extra_photo_credits,
+      });
+      return {
+        extra_photo_urls: z.urls,
+        extra_photo_captions: z.captions,
+        extra_photo_credits: z.credits,
+      };
+    })(),
     categories,
     sponsored: Boolean(input.sponsored),
   };
@@ -217,6 +233,8 @@ export async function pushToStoryEditor(id: string | null, input: AdminStoryInpu
       photo_caption: payload.photo_caption,
       photo_credit: payload.photo_credit,
       extra_photo_urls: payload.extra_photo_urls,
+      extra_photo_captions: payload.extra_photo_captions,
+      extra_photo_credits: payload.extra_photo_credits,
       categories: payload.categories,
       sponsored: payload.sponsored ?? false,
       status: 'draft',

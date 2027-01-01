@@ -135,7 +135,11 @@ export default async function StoryPage({ params }: { params: Params }) {
   // or a photo-essay's worth of images) still falls back to a gallery
   // below the copy.
   const photoPlan = planStoryPhotos(
-    story.extra_photo_urls,
+    {
+      urls: story.extra_photo_urls,
+      captions: story.extra_photo_captions,
+      credits: story.extra_photo_credits,
+    },
     paragraphs.length,
     story.hero_photo_url
   );

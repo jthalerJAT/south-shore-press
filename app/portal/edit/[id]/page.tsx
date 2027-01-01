@@ -83,6 +83,8 @@ export default async function PortalEditStoryPage({
           photo_caption: story.photo_caption,
           photo_credit: story.photo_credit,
           extra_photo_urls: story.extra_photo_urls,
+          extra_photo_captions: story.extra_photo_captions,
+          extra_photo_credits: story.extra_photo_credits,
           categories: story.categories,
           sponsored: story.sponsored,
           status: story.status,

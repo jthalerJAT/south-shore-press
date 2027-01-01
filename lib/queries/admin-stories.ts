@@ -38,6 +38,8 @@ export type AiTurn = {
 export type AdminStory = AdminStoryRow & {
   body: string | null;
   extra_photo_urls: string[];
+  extra_photo_captions: string[] | null;
+  extra_photo_credits: string[] | null;
   photo_caption: string | null;
   photo_credit: string | null;
   sponsored: boolean | null;
@@ -54,7 +56,7 @@ export function isMissingTable(error: { code?: string; message?: string } | null
 
 const ROW_COLS =
   'id, headline, subline, byline, categories, hero_photo_url, source, status, pushed_story_id, pushed_at, created_at, updated_at';
-const FULL_COLS = `${ROW_COLS}, body, extra_photo_urls, photo_caption, photo_credit, sponsored`;
+const FULL_COLS = `${ROW_COLS}, body, extra_photo_urls, extra_photo_captions, extra_photo_credits, photo_caption, photo_credit, sponsored`;
 
 /** Reverse-chron list: every admin draft, plus recently pushed rows (kept
  *  30 days so the master admin can see what went to the Story Editor). */

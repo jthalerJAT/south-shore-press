@@ -30,9 +30,53 @@ const MAX_PER_GROUP = 2;
 /** One photo, with its 1-based position in the editor's own list. */
 export type PlacedPhoto = {
   url: string;
+  /** Shown under the photo. Null when the editor left it blank. */
+  caption: string | null;
+  /** Photographer or source, shown as "Credit: …". */
+  credit: string | null;
   /** Position among the additional photos, for stable alt text. */
   position: number;
 };
+
+/**
+ * The three parallel columns behind a story's additional photos:
+ * extra_photo_urls / extra_photo_captions / extra_photo_credits.
+ * Captions and credits are allowed to be short or absent - a story saved
+ * before migration 060 has neither.
+ */
+export type PhotoRows = {
+  urls?: readonly (string | null | undefined)[] | null;
+  captions?: readonly (string | null | undefined)[] | null;
+  credits?: readonly (string | null | undefined)[] | null;
+};
+
+/**
+ * Zip parallel photo rows and drop any row with no URL, so index i of
+ * all three arrays keeps describing the same photo.
+ *
+ * Both write paths go through this. Filtering the arrays independently
+ * is the obvious implementation and the wrong one: a reporter who
+ * leaves the first row blank but captions the second would have every
+ * caption slide up onto the wrong photo.
+ */
+export function zipPhotoRows(rows: PhotoRows): {
+  urls: string[];
+  captions: string[];
+  credits: string[];
+} {
+  const urls: string[] = [];
+  const captions: string[] = [];
+  const credits: string[] = [];
+  const src = rows.urls ?? [];
+  for (let i = 0; i < src.length; i += 1) {
+    const url = (src[i] ?? '').trim();
+    if (!url) continue;
+    urls.push(url);
+    captions.push((rows.captions?.[i] ?? '').trim());
+    credits.push((rows.credits?.[i] ?? '').trim());
+  }
+  return { urls, captions, credits };
+}
 
 /** One break in the body: the photos rendered after a given paragraph. */
 export type PhotoGroup = {
@@ -72,12 +116,12 @@ function firstBreak(paragraphCount: number): number {
 /**
  * Decide where each additional photo sits.
  *
- * @param urls  The editor's additional-photo URLs, in their order.
+ * @param rows  The story's photo columns, in the editor's own order.
  * @param paragraphCount  Paragraphs in the rendered body.
  * @param heroUrl  The hero photo, so a repeat of it is dropped.
  */
 export function planStoryPhotos(
-  urls: readonly (string | null | undefined)[] | null | undefined,
+  rows: PhotoRows | null | undefined,
   paragraphCount: number,
   heroUrl?: string | null
 ): StoryPhotoPlan {
@@ -88,11 +132,17 @@ export function planStoryPhotos(
   if (hero) seen.add(hero);
 
   const photos: PlacedPhoto[] = [];
-  for (const raw of urls ?? []) {
-    const url = (raw ?? '').trim();
+  const urls = rows?.urls ?? [];
+  for (let i = 0; i < urls.length; i += 1) {
+    const url = (urls[i] ?? '').trim();
     if (!url || seen.has(url)) continue;
     seen.add(url);
-    photos.push({ url, position: photos.length + 1 });
+    photos.push({
+      url,
+      caption: (rows?.captions?.[i] ?? '').trim() || null,
+      credit: (rows?.credits?.[i] ?? '').trim() || null,
+      position: photos.length + 1,
+    });
   }
   if (photos.length === 0) return { groups: [], trailing: [] };
 

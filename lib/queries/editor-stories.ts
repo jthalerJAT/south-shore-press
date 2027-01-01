@@ -95,6 +95,8 @@ export async function getAllStoriesForEditor(): Promise<EditorStoryRow[]> {
 export type EditorStoryDetail = EditorStoryRow & {
   body: string | null;
   extra_photo_urls: string[] | null;
+  extra_photo_captions: string[] | null;
+  extra_photo_credits: string[] | null;
   photo_caption: string | null;
   photo_credit: string | null;
   sponsored: boolean | null;
@@ -107,7 +109,9 @@ export async function getStoryForEdit(
   const supabase = createClient();
   const { data, error } = await supabase
     .from('stories')
-    .select(`${ROW_COLUMNS}, body, extra_photo_urls, photo_caption, photo_credit, sponsored`)
+    .select(
+      `${ROW_COLUMNS}, body, extra_photo_urls, extra_photo_captions, extra_photo_credits, photo_caption, photo_credit, sponsored`
+    )
     .eq('id', id)
     .maybeSingle();
   if (error) {

@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { getCurrentUser, type UserRole } from '@/lib/auth';
 import { SITE_SECTIONS, SPORTS_SUBCATEGORIES, PRINT_ONLY_SLUG } from '@/lib/site-config';
+import { zipPhotoRows } from '@/lib/story-photos';
 
 /**
  * Server Actions for the newsroom portal. Every mutation flows through
@@ -49,14 +50,22 @@ function parseStoryFormData(formData: FormData) {
   const photo_caption = String(formData.get('photo_caption') ?? '').trim();
   const photo_credit = String(formData.get('photo_credit') ?? '').trim();
 
-  // extra_photo_urls comes in as N inputs all named "extra_photo_url"
-  // (one per dynamic row in the editor). FormData.getAll() returns
-  // each value; we trim + drop empties. Always returns an array (never
-  // null) because the DB column is NOT NULL.
-  const extra_photo_urls = formData
-    .getAll('extra_photo_url')
-    .map((v) => String(v).trim())
-    .filter(Boolean);
+  // Each additional-photo row submits three inputs — extra_photo_url,
+  // extra_photo_caption, extra_photo_credit — always all three, blank or
+  // not, so FormData.getAll() returns three index-aligned lists. zipPhotoRows
+  // pairs them up and drops rows with no URL; filtering the three lists
+  // separately would slide every caption onto the wrong photo the moment a
+  // reporter left an earlier row blank. Always arrays (never null) because
+  // the DB columns are NOT NULL.
+  const {
+    urls: extra_photo_urls,
+    captions: extra_photo_captions,
+    credits: extra_photo_credits,
+  } = zipPhotoRows({
+    urls: formData.getAll('extra_photo_url').map((v) => String(v)),
+    captions: formData.getAll('extra_photo_caption').map((v) => String(v)),
+    credits: formData.getAll('extra_photo_credit').map((v) => String(v)),
+  });
 
   // Categories are a set of checkboxes; FormData.getAll('categories')
   // returns every checked one. Always an array - DB column is NOT NULL.
@@ -88,6 +97,8 @@ function parseStoryFormData(formData: FormData) {
     // Arrays kept as arrays (empty if user provided nothing) so we don't
     // trip Postgres NOT NULL constraints on these columns.
     extra_photo_urls,
+    extra_photo_captions,
+    extra_photo_credits,
     categories,
     sponsored: formData.get('sponsored') === '1',
   };

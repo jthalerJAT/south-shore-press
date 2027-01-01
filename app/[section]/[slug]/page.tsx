@@ -3,8 +3,8 @@ import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { InlineText, initialInlineState, stateAfter, stripInlineMarkers, isAllBoldParagraph } from '@/lib/inline-format';
 import Link from 'next/link';
-import Image from 'next/image';
 import { HeroMedia } from '@/components/story/hero-media';
+import { StoryPhotoGroup } from '@/components/story/story-photo-group';
 import { StoryCard } from '@/components/story/story-card';
 import { ArticleShare } from '@/components/site/article-share';
 import { AdSlot } from '@/components/site/ad-slot';
@@ -14,6 +14,11 @@ import {
   getPublishedStoriesBySection,
   type StoryDetail,
 } from '@/lib/queries/stories';
+import {
+  planStoryPhotos,
+  IN_ARTICLE_AD_AFTER,
+  IN_ARTICLE_AD_MIN_PARAGRAPHS,
+} from '@/lib/story-photos';
 import { parseShortIdFromSlug, buildStoryPath } from '@/lib/slugify';
 import { SITE, SITE_SECTIONS } from '@/lib/site-config';
 import { parseYouTubeId, youTubeThumbnailUrl } from '@/lib/youtube';
@@ -124,6 +129,19 @@ export default async function StoryPage({ params }: { params: Params }) {
     .split(/\n\s*\n/)
     .map((p) => p.trim())
     .filter(Boolean);
+
+  // Additional photos run THROUGH the body rather than piling up under
+  // it. Anything that won't fit inline (a story of a paragraph or two,
+  // or a photo-essay's worth of images) still falls back to a gallery
+  // below the copy.
+  const photoPlan = planStoryPhotos(
+    story.extra_photo_urls,
+    paragraphs.length,
+    story.hero_photo_url
+  );
+  const photoGroupsByParagraph = new Map(
+    photoPlan.groups.map((g) => [g.afterParagraph, g.photos])
+  );
 
   // Always prefer the BYLINE the editor set on the story. The
   // author.display_name (from the profiles join) is the account that
@@ -292,8 +310,18 @@ export default async function StoryPage({ params }: { params: Params }) {
                     <InlineText text={p} state={pState} />
                   </p>
                   {/* In-article ad after the 3rd paragraph — only on stories
-                      long enough that it isn't the last thing on the page. */}
-                  {i === 2 && paragraphs.length >= 6 ? <AdSlot placement="in_article" /> : null}
+                      long enough that it isn't the last thing on the page.
+                      planStoryPhotos() keeps photos clear of this break. */}
+                  {i === IN_ARTICLE_AD_AFTER &&
+                  paragraphs.length >= IN_ARTICLE_AD_MIN_PARAGRAPHS ? (
+                    <AdSlot placement="in_article" />
+                  ) : null}
+                  {photoGroupsByParagraph.has(i) ? (
+                    <StoryPhotoGroup
+                      photos={photoGroupsByParagraph.get(i)!}
+                      headline={story.headline}
+                    />
+                  ) : null}
                 </Fragment>
               );
             });
@@ -303,23 +331,15 @@ export default async function StoryPage({ params }: { params: Params }) {
 
       <AdSlot placement="article_end" />
 
-      {/* Extra photo gallery — quietly skipped when empty */}
-      {story.extra_photo_urls && story.extra_photo_urls.length > 0 ? (
-        <div className="mt-12 grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {story.extra_photo_urls.map((url, i) => (
-            // Natural aspect ratio — additional photos are never cropped
-            // (publisher rule 2026-09-11). Grid cells align tops; heights vary.
-            <Image
-              key={i}
-              src={url}
-              alt={`${story.headline} — additional photo ${i + 1}`}
-              width={1200}
-              height={900}
-              sizes="(max-width: 640px) 100vw, 50vw"
-              className="w-full h-auto self-start bg-zinc-100"
-            />
-          ))}
-        </div>
+      {/* Photos that could not be placed inline — a story too short to
+          hold one, or more images than the body can absorb. Quietly
+          skipped when every photo made it into the copy. */}
+      {photoPlan.trailing.length > 0 ? (
+        <StoryPhotoGroup
+          photos={photoPlan.trailing}
+          headline={story.headline}
+          margin="mt-12"
+        />
       ) : null}
 
       {related.length > 0 ? (

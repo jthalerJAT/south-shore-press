@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { FormatTextarea } from '@/components/portal/format-textarea';
 import { useFormState, useFormStatus } from 'react-dom';
 import Link from 'next/link';
-import { Plus, X } from 'lucide-react';
+import { Plus, X, ChevronUp, ChevronDown } from 'lucide-react';
 import { createStoryAction, updateStoryAction, deleteStoryAction } from '@/app/portal/actions';
 import {
   SITE_SECTIONS,
@@ -340,7 +340,7 @@ export function StoryForm({ mode, role, defaults, flash, canEdit }: Props) {
       {/* Extra photos - dynamic list of URL inputs. Optional, unlimited. */}
       <Field
         label="Additional photos"
-        hint="Optional. Click + Add another photo to add more URLs."
+        hint="Optional. These run through the body of the story, in the order listed here — use the arrows to reorder. Image or YouTube URLs both work."
       >
         <ExtraPhotosField
           defaultUrls={defaults?.extra_photo_urls ?? []}
@@ -546,6 +546,10 @@ function DeleteButton({ headline }: { headline: string }) {
  * order. The "+ Add another photo" button is always rendered at the
  * bottom so editors can keep adding as many photos as they want.
  *
+ * Row order is editorial order: planStoryPhotos() spreads these through
+ * the article body in the order they appear here, so the up/down arrows
+ * are how a reporter decides which photo a reader meets first.
+ *
  * Pre-fills from `defaultUrls`. Empty rows are filtered out server-
  * side, so it's safe to start the list with one empty row even on
  * a brand-new story (gives users a visible target to paste into).
@@ -572,6 +576,16 @@ function ExtraPhotosField({
   function updateRow(idx: number, value: string) {
     setRows((prev) => prev.map((v, i) => (i === idx ? value : v)));
   }
+  /** Swap a row with its neighbour. `delta` is -1 (up) or +1 (down). */
+  function moveRow(idx: number, delta: number) {
+    setRows((prev) => {
+      const to = idx + delta;
+      if (to < 0 || to >= prev.length) return prev;
+      const next = [...prev];
+      [next[idx], next[to]] = [next[to], next[idx]];
+      return next;
+    });
+  }
 
   return (
     <div className="flex flex-col gap-2">
@@ -585,6 +599,30 @@ function ExtraPhotosField({
               disabled={disabled}
             />
           </div>
+          {/* Reorder arrows — row order decides where each photo lands in
+              the body, so they're only useful once there's a second row. */}
+          {rows.length > 1 ? (
+            <div className="flex flex-col">
+              <button
+                type="button"
+                onClick={() => moveRow(idx, -1)}
+                disabled={disabled || idx === 0}
+                aria-label={`Move photo ${idx + 1} earlier`}
+                className="px-1 text-zinc-500 hover:text-zinc-900 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+              >
+                <ChevronUp className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => moveRow(idx, 1)}
+                disabled={disabled || idx === rows.length - 1}
+                aria-label={`Move photo ${idx + 1} later`}
+                className="px-1 text-zinc-500 hover:text-zinc-900 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+              >
+                <ChevronDown className="w-4 h-4" />
+              </button>
+            </div>
+          ) : null}
           {/* Only show Remove if there's more than one row OR the row has
               content; otherwise the lone empty row stays as a paste target. */}
           {rows.length > 1 || url ? (

@@ -12,6 +12,10 @@ type Props = {
   variant?: 'hero' | 'card';
   /** Mark the hero image as priority so LCP is fast on the story page. */
   priority?: boolean;
+  /** Override the responsive `sizes` hint — set this when the media is
+   *  rendered narrower than the article column, e.g. two body photos
+   *  sharing a row. Defaults to the full-column hint. */
+  sizes?: string;
 };
 
 /**
@@ -23,7 +27,7 @@ type Props = {
  * No client JS — pure server component. The iframe is lazy by default
  * (loading="lazy") so it doesn't block the rest of the article.
  */
-export function HeroMedia({ url, alt, variant = 'hero', priority }: Props) {
+export function HeroMedia({ url, alt, variant = 'hero', priority, sizes }: Props) {
   if (!url) {
     return (
       <div
@@ -97,7 +101,7 @@ export function HeroMedia({ url, alt, variant = 'hero', priority }: Props) {
       alt={alt}
       width={1600}
       height={900}
-      sizes="(max-width: 1024px) 100vw, 1024px"
+      sizes={sizes ?? '(max-width: 1024px) 100vw, 1024px'}
       className="w-full h-auto rounded-lg bg-zinc-100"
       priority={priority}
     />

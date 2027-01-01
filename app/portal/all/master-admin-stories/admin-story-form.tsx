@@ -445,7 +445,7 @@ export function AdminStoryForm({
         </div>
       ) : null}
 
-      <Field label="Additional photos" hint="Optional. Click + Add another photo to add more URLs.">
+      <Field label="Additional photos" hint="Optional. These run through the body of the story, in the order listed here. Image or YouTube URLs both work.">
         <div className="flex flex-col gap-2">
           {extra.map((url, idx) => (
             <div key={idx} className="flex items-start gap-2">
